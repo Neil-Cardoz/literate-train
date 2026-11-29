@@ -11,7 +11,7 @@ run_worker_first = true
 not_found_handling = "single-page-application"
 
 [vars]
-DEEPSPACE_APP_ID = "__APP_ID__"
+DEEPSPACE_APP_ID = "app_01M8KZKB7DCKZ7AP8ERNZ1YJ51"
 APP_NAME = "Urban Air"
 
 [[durable_objects.bindings]]
