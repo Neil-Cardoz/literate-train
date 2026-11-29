@@ -1,11 +1,11 @@
 const publicPledges = {
   read: true,
-  create: true,
+  create: false,
   update: false,
   delete: false,
   writableFields: ["text"],
 };
-const adminPledges = { ...publicPledges, delete: true };
+const adminPledges = { ...publicPledges, create: true, delete: true };
 
 export const schemas = [
   {

@@ -54,6 +54,45 @@ test("valid plan uses the server-side model and does not disclose credentials", 
   assert.ok(!JSON.stringify(result).includes("test-only"));
 });
 
+test("model receives bounded household context and safety instructions", async () => {
+  const { env } = createEnv();
+  let sent;
+  env.API_WORKER.fetch = async (_url, options) => {
+    sent = options;
+    return Response.json({ data: { content: [{ text: "Plan ready" }] } });
+  };
+  const response = await app.fetch(request(profile), env);
+  assert.equal(response.status, 200);
+  const payload = JSON.parse(sent.body);
+  for (const value of Object.values(profile))
+    assert.ok(payload.messages[0].content.includes(value));
+  assert.match(payload.system, /untrusted data/i);
+  assert.match(payload.system, /do not diagnose/i);
+  assert.equal(sent.headers.Authorization, "Bearer test-only");
+  assert.doesNotMatch(JSON.stringify(await response.json()), /test-only/);
+});
+
+test("each missing, blank, non-string, or overlong profile field is rejected", async () => {
+  const limits = {
+    location: 80,
+    household: 80,
+    travel: 80,
+    home: 80,
+    priorities: 160,
+  };
+  const { env, calls } = createEnv();
+  for (const [field, limit] of Object.entries(limits)) {
+    for (const value of [undefined, " \t", null, 42, "x".repeat(limit + 1)]) {
+      const response = await app.fetch(
+        request({ ...profile, [field]: value }),
+        env,
+      );
+      assert.equal(response.status, 400, `${field}=${String(value)}`);
+    }
+  }
+  assert.equal(calls(), 0);
+});
+
 test("invalid, oversized and cross-origin requests never reach the model", async () => {
   const { env, calls } = createEnv();
   assert.equal(
@@ -216,6 +255,10 @@ test("only administrators can delete shared pledges at the data layer", () => {
     (schema) => schema.name === "items",
   ).permissions;
   assert.equal(permissions["*"].delete, false);
+  assert.equal(permissions["*"].create, false);
+  assert.equal(permissions.viewer.create, false);
+  assert.equal(permissions.member.create, false);
+  assert.equal(permissions.admin.create, true);
   assert.equal(permissions.member.delete, false);
   assert.equal(permissions.admin.delete, true);
 });
