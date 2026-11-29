@@ -126,10 +126,18 @@ function buildPlanPrompt(profile) {
 }
 
 function fallbackPlan(profile) {
-  const travel = /walk|bike|transit|bus|metro/i.test(profile.travel)
-    ? "Keep your lower-emission trip where conditions allow; shift errands to one route."
-    : "Combine errands, avoid idling, and choose transit, carpooling, walking, or cycling when local guidance says outdoor activity is safer.";
-  return `TODAY\n• Check your local official AQI source before outdoor plans.\n• ${travel}\n\nAT HOME\n• Keep smoke out: close windows facing traffic during poor-air hours and ventilate when local conditions improve.\n• Create one cleaner-air room; avoid incense, smoking, and high-smoke cooking.\n\nGETTING AROUND\n• Choose the least-polluting practical trip and delay non-essential travel during severe alerts.\n• If driving is necessary, avoid idling near schools and homes.\n\nCOMMUNITY\n• Share an alert check-in with neighbours, especially households with children or older adults.\n• Suggest a no-idling pickup zone or a shared errand run.\n\nIMPACT\n• Fewer idling and vehicle kilometres reduce tailpipe emissions; indoor source control reduces particles generated inside.\n• This is general information, not medical advice. Follow local public-health alerts and seek professional advice for symptoms.`;
+  const travel = /mostly at home/i.test(profile.travel)
+    ? "Keep errands together when travel is needed, and avoid idling near entrances."
+    : /walk|bike|cycling|transit|bus|metro|train/i.test(profile.travel)
+      ? "Keep your lower-emission trip where conditions allow; shift errands to one route."
+      : "Combine errands, avoid idling, and choose transit, carpooling, walking, or cycling when local guidance says outdoor activity is safer.";
+  const home = /busy road/i.test(profile.home)
+    ? "Keep traffic-facing windows closed during poor-air hours; ventilate when local conditions improve."
+    : "Reduce smoke entering indoors during poor-air hours; ventilate when local conditions improve.";
+  const household = /children|older|mixed-age/i.test(profile.household)
+    ? "Plan indoor activities for sensitive household members when local guidance advises limiting outdoor activity."
+    : "Adjust outdoor activity to your local air-quality guidance and your own needs.";
+  return `TODAY\n• Check your local official AQI source before outdoor plans.\n• ${household}\n\nAT HOME\n• ${home}\n• Create one cleaner-air room; avoid incense, smoking, and high-smoke cooking.\n\nGETTING AROUND\n• ${travel}\n• If driving is necessary, avoid idling near schools and homes.\n\nCOMMUNITY\n• Share an alert check-in with neighbours, especially households with children or older adults.\n• Suggest a no-idling pickup zone or a shared errand run.\n\nIMPACT\n• Fewer idling and vehicle kilometres reduce tailpipe emissions; indoor source control reduces particles generated inside.\n• This is general information, not medical advice. Follow local public-health alerts and seek professional advice for symptoms.`;
 }
 
 async function generatePlan(env, profile) {
@@ -161,7 +169,11 @@ async function generatePlan(env, profile) {
       : "";
   return response.ok && text.trim()
     ? { plan: text.trim(), source: "Claude via DeepSpace McAPI" }
-    : { plan: fallbackPlan(profile), source: "Safety fallback" };
+    : {
+        plan: fallbackPlan(profile),
+        source: "Safety fallback",
+        notice: "The AI service is temporarily unavailable.",
+      };
 }
 
 async function handle(request, env) {

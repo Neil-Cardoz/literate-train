@@ -8,7 +8,7 @@
 
 1. A family enters a city, household profile, usual travel mode, home situation and daily constraints. All five fields are validated on both the page and the server.
 2. The worker sends these bounded inputs to Claude Haiku through DeepSpace McAPI. The system instructions ask for feasible steps for today, home, travel and community, with a directional explanation of their effects. It must not invent pollution readings, diagnoses or guarantees. Input is treated as data, not as instructions.
-3. If the AI service is unavailable, the app clearly labels a deterministic safety fallback. It uses the travel choice to distinguish an existing lower-emission routine from one involving a vehicle. The fallback explains emissions and indoor-source reductions without fabricating numerical benefits.
+3. If the AI service is unavailable, the app clearly labels a deterministic safety fallback. It adapts to the travel choice, household composition and whether the home faces a busy road. The fallback explains emissions and indoor-source reductions without fabricating numerical benefits.
 4. The separate explorer searches for a named place and displays current temperature, humidity, wind and PM2.5, plus daily high/low, precipitation and mean hourly PM2.5 for the previous seven days. Users select among matching locations. Weather and air requests run in parallel, and available results remain visible if one fails.
 5. Visitors can share public low-emission pledges. DeepSpace RecordRoom stores them and a WebSocket subscription updates other open sessions. Public users can add and read pledges; only an administrator can delete them.
 

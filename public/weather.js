@@ -77,16 +77,20 @@ function dailyAirAverages(air) {
 }
 
 function renderHistory(weather, air) {
-  const days = (weather?.daily?.time || []).slice(0, -1);
   const airByDay = dailyAirAverages(air);
+  const airDays = [...airByDay.keys()].sort();
+  const currentAirDay = air?.current?.time?.slice(0, 10) || airDays.at(-1);
+  const days = weather?.daily?.time?.length
+    ? weather.daily.time.slice(0, -1)
+    : airDays.filter((day) => day < currentAirDay).slice(-7);
   const rows = days.map((date, index) => {
     const aggregate = airByDay.get(date);
     const mean = aggregate ? aggregate.sum / aggregate.count : null;
     const row = document.createElement("tr");
     const cells = [
       date,
-      `${formatNumber(weather.daily.temperature_2m_max?.[index], " °C")} / ${formatNumber(weather.daily.temperature_2m_min?.[index], " °C")}`,
-      formatNumber(weather.daily.precipitation_sum?.[index], " mm"),
+      `${formatNumber(weather?.daily?.temperature_2m_max?.[index], " °C")} / ${formatNumber(weather?.daily?.temperature_2m_min?.[index], " °C")}`,
+      formatNumber(weather?.daily?.precipitation_sum?.[index], " mm"),
       formatNumber(mean, " µg/m³"),
     ];
     cells.forEach((text, cellIndex) => {
@@ -107,7 +111,7 @@ function renderHistory(weather, air) {
   $("#history").replaceChildren(...rows);
   $("#history-note").textContent = rows.length
     ? "Bars are proportional to daily mean PM2.5, capped at 150 µg/m³."
-    : "Weather history is unavailable for this location.";
+    : "History is unavailable for this location.";
 }
 
 $("#location-form").addEventListener("submit", async (event) => {

@@ -27,6 +27,49 @@ test("plan form validates input and displays a labelled fallback", async ({
     page.getByRole("heading", { name: "Your practical plan" }),
   ).toBeVisible();
   await expect(page.locator("#source")).toContainText("Safety fallback");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("a failed new plan does not leave stale advice visible", async ({
+  page,
+}) => {
+  const headers = { "cf-connecting-ip": `stale-${Date.now()}` };
+  await page.setExtraHTTPHeaders(headers);
+  await page.goto("/");
+  await page.getByLabel("City or neighbourhood").fill("Delhi");
+  await page
+    .getByLabel("Who is at home?")
+    .selectOption({ label: "Young children" });
+  await page
+    .getByLabel("Usual travel")
+    .selectOption({ label: "Car or two-wheeler" });
+  await page
+    .getByLabel("Home situation")
+    .selectOption({ label: "Near a busy road" });
+  await page.getByLabel("What needs to work today?").fill("School pickup");
+  await page
+    .getByRole("button", { name: "Create my cleaner-air plan" })
+    .click();
+  await expect(page.locator("#result")).toBeVisible();
+  const profile = {
+    location: "Delhi",
+    household: "Adults",
+    travel: "Bus",
+    home: "Apartment",
+    priorities: "Errands",
+  };
+  for (let i = 0; i < 9; i++)
+    expect(
+      (
+        await page.request.post("/api/plan", { data: profile, headers })
+      ).status(),
+    ).toBe(200);
+  await page
+    .getByRole("button", { name: "Create my cleaner-air plan" })
+    .click();
+  await expect(page.locator("#result")).toBeHidden();
+  await expect(page.locator("#error")).toContainText("daily plan limit");
 });
 
 test("public visitors cannot delete pledges", async ({ request }) => {
@@ -140,6 +183,48 @@ test("weather search renders selected location and historical values", async ({
     page.getByRole("heading", { name: "Delhi, Delhi, India" }),
   ).toBeVisible();
   await expect(page.locator("#history")).toContainText("25 µg/m³");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("air history remains available if the weather service fails", async ({
+  page,
+}) => {
+  await page.route("https://geocoding-api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          {
+            name: "Delhi",
+            country: "India",
+            latitude: 28.67,
+            longitude: 77.22,
+          },
+        ],
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.route("https://api.open-meteo.com/**", (route) => route.abort());
+  await page.route("https://air-quality-api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        timezone: "Asia/Kolkata",
+        current: { time: "2026-11-29T12:00", pm2_5: 45 },
+        hourly: {
+          time: ["2026-11-28T00:00", "2026-11-28T01:00", "2026-11-29T00:00"],
+          pm2_5: [20, 30, 45],
+        },
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.goto("/weather.html");
+  await page.getByRole("button", { name: "Find locations" }).click();
+  await page.getByRole("button", { name: "Show conditions" }).click();
+  await expect(page.locator("#temperature")).toHaveText("Not available");
+  await expect(page.locator("#history")).toContainText("25 µg/m³");
+  await expect(page.locator("#history")).not.toContainText("2026-11-29");
 });
 
 test("weather page keeps available conditions when the air service fails", async ({

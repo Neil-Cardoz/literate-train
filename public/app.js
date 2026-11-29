@@ -11,6 +11,8 @@ function showError(selector, message) {
 planner.addEventListener("submit", async (event) => {
   event.preventDefault();
   showError("#error", "");
+  result.hidden = true;
+  $("#status").textContent = "";
   if (!planner.reportValidity()) return;
   const button = planner.querySelector("button");
   button.disabled = true;

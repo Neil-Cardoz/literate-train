@@ -85,6 +85,36 @@ test("rate limit returns a retryable response without invoking the model", async
   assert.equal(calls(), 0);
 });
 
+test("a failed limiter never invokes the paid model", async () => {
+  const { env, calls } = createEnv();
+  env.BOARD.get = () => ({
+    fetch: async () => {
+      throw new Error("storage unavailable");
+    },
+  });
+  const result = await (await app.fetch(request(profile), env)).json();
+  assert.equal(result.source, "Safety fallback");
+  assert.equal(calls(), 0);
+});
+
+test("oversized streamed requests are rejected without a content length", async () => {
+  const { env, calls } = createEnv();
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("x".repeat(4097)));
+      controller.close();
+    },
+  });
+  const req = new Request("https://urban-air.test/api/plan", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: stream,
+    duplex: "half",
+  });
+  assert.equal((await app.fetch(req, env)).status, 413);
+  assert.equal(calls(), 0);
+});
+
 test("model outage produces an explicitly labelled, useful fallback", async () => {
   const { env } = createEnv({ failModel: true });
   const response = await app.fetch(request(profile), env);
@@ -92,6 +122,33 @@ test("model outage produces an explicitly labelled, useful fallback", async () =
   assert.equal(result.source, "Safety fallback");
   assert.match(result.plan, /AT HOME/);
   assert.match(result.plan, /local public-health alerts/i);
+});
+
+test("fallback adapts to staying home, children, and a busy road", async () => {
+  const { env } = createEnv({ failModel: true });
+  const response = await app.fetch(
+    request({ ...profile, travel: "Mostly at home" }),
+    env,
+  );
+  const result = await response.json();
+  assert.match(result.plan, /errands together when travel is needed/i);
+  assert.match(result.plan, /sensitive household members/i);
+  assert.match(result.plan, /traffic-facing windows/i);
+  assert.doesNotMatch(result.plan, /choose transit, carpooling/i);
+});
+
+test("unsuccessful or malformed model responses produce a labelled fallback", async () => {
+  for (const response of [
+    new Response("unavailable", { status: 503 }),
+    new Response("not-json", { status: 200 }),
+    Response.json({ success: true, data: { content: [] } }),
+  ]) {
+    const { env } = createEnv();
+    env.API_WORKER.fetch = async () => response;
+    const result = await (await app.fetch(request(profile), env)).json();
+    assert.equal(result.source, "Safety fallback");
+    assert.ok(result.notice);
+  }
 });
 
 test("unsupported methods and unknown routes fail safely", async () => {
@@ -187,4 +244,6 @@ test("durable plan limiter caps a client and uses bounded daily storage", async 
   const usage = records.get("urban-air:plan-usage");
   usage.total = 100;
   assert.equal((await limit("c".repeat(64))).allowed, false);
+  usage.day = "2000-01-01";
+  assert.equal((await limit("c".repeat(64))).allowed, true);
 });
