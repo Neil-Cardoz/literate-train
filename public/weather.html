@@ -1,23 +1,321 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Weather &amp; air data | Urban Air</title>
-<style>
-:root{font-family:Inter,system-ui,sans-serif;color:#142b25;background:#edf4ec}*{box-sizing:border-box}body{margin:0;line-height:1.5}a{color:inherit}header{background:#173f37;color:white;padding:18px 0}.wrap{max-width:1100px;margin:auto;padding:0 24px}.nav{display:flex;justify-content:space-between;gap:20px;font-weight:700}.hero{background:#173f37;color:white;padding:45px 0 60px}.eyebrow{text-transform:uppercase;letter-spacing:.12em;color:#b8d9bb;font-size:.85rem;font-weight:700}h1,h2{font-family:Georgia,serif;line-height:1.05}h1{font-size:clamp(2.8rem,7vw,5rem);margin:12px 0}h2{font-size:2rem;margin:0 0 10px}.hero p{max-width:680px;color:#e0eee0}main{padding:0 0 70px}.panel{background:#fffdf8;border:1px solid #c9d8cc;border-radius:20px;padding:25px;margin-top:24px}.search{margin-top:-30px;position:relative}.search-row{display:flex;align-items:end;gap:12px;flex-wrap:wrap}label{font-weight:700;display:grid;gap:6px;flex:1;min-width:220px}input,select,button{font:inherit;border-radius:10px;padding:11px 13px}input,select{border:1px solid #9bb4a3;background:white;width:100%}button{border:0;background:#173f37;color:white;font-weight:700;cursor:pointer}button:disabled{opacity:.6}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #edaa35;outline-offset:3px}.status{color:#456459;min-height:1.5em}.error{color:#a5372e}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}.card{background:#e4efe2;border-radius:14px;padding:18px}.card span{display:block;color:#48675c;font-size:.9rem}.card strong{font-size:1.8rem}.small{font-size:.88rem;color:#4c665c}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:580px}th,td{text-align:left;padding:12px;border-bottom:1px solid #d9e6dc}th{font-size:.85rem;color:#49665a}.bar{display:inline-block;height:8px;background:#378369;border-radius:10px;vertical-align:middle;min-width:2px;margin-left:8px}.foot{border-top:1px solid #c9d8cc;padding:22px 0}.hidden,[hidden]{display:none!important}@media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}.wrap{padding:0 18px}.panel{padding:20px}}
-</style>
-</head>
-<body>
-<header><nav class="wrap nav" aria-label="Main navigation"><a href="/">URBAN AIR</a><a href="/">Back to assistant</a></nav></header>
-<section class="hero"><div class="wrap"><div class="eyebrow">Weather &amp; air explorer</div><h1>Know your air.</h1><p>Explore current modelled conditions and the past week of weather and fine-particle levels for a location.</p></div></section>
-<main class="wrap"><section class="panel search" aria-label="Find a location"><form id="search-form"><div class="search-row"><label>City or town<input id="query" required minlength="2" maxlength="80" placeholder="e.g., Delhi" value="Delhi"></label><button id="search-button">Find locations</button></div></form><p id="search-status" class="status" role="status" aria-live="polite"></p><form id="location-form" hidden><div class="search-row"><label>Choose a matching location<select id="locations"></select></label><button>Show conditions</button></div></form></section>
-<div id="dashboard" hidden><section class="panel"><div class="eyebrow" style="color:#41705c">Current conditions</div><h2 id="place"></h2><p id="updated" class="small"></p><div class="cards"><div class="card"><span>Temperature</span><strong id="temperature">—</strong></div><div class="card"><span>Humidity</span><strong id="humidity">—</strong></div><div class="card"><span>Wind speed</span><strong id="wind">—</strong></div><div class="card"><span>PM2.5</span><strong id="pm">—</strong><span>µg/m³</span></div></div><p id="air-time" class="small"></p><p class="small">PM2.5 is fine particulate matter. Values are model estimates, not readings from your nearest monitor. Check official local alerts for decisions about exposure.</p></section>
-<section class="panel"><h2>The past 7 days</h2><p class="small">Daily weather summaries and the mean of available hourly PM2.5 estimates. Today is excluded; dates use the selected location’s time zone.</p><div class="table-wrap"><table><thead><tr><th scope="col">Date</th><th scope="col">High / low</th><th scope="col">Rain</th><th scope="col">Mean PM2.5</th></tr></thead><tbody id="history"></tbody></table></div><p id="history-note" class="small"></p></section></div>
-<section class="panel"><h2>Reading the data</h2><p>Weather can affect how pollution disperses. Wind, rain and local emissions all matter, so a single number cannot predict your personal exposure.</p><p class="small">Weather, air quality and location search: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Recent history consists of archived model forecasts; it is not a certified monitoring record. Values may be delayed or unavailable.</p></section></main><footer class="foot"><div class="wrap">Urban Air · practical information for clearer days</div></footer>
-<script>
-const $=s=>document.querySelector(s); let places=[];
-async function json(url){const response=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!response.ok)throw new Error('The data service is unavailable. Please try again.');return response.json()}
-function number(value,unit=''){return typeof value==='number'&&Number.isFinite(value)?`${Math.round(value*10)/10}${unit}`:'Not available'}
-$('#search-form').addEventListener('submit',async event=>{event.preventDefault();const button=$('#search-button');button.disabled=true;$('#search-status').className='status';$('#search-status').textContent='Searching locations…';$('#location-form').hidden=true;try{const query=new URLSearchParams({name:$('#query').value.trim(),count:'10',language:'en',format:'json'});const data=await json('https://geocoding-api.open-meteo.com/v1/search?'+query);places=data.results||[];if(!places.length)throw new Error('No matching locations found. Try a different city or spelling.');$('#locations').replaceChildren(...places.map((p,i)=>{const option=document.createElement('option');option.value=i;option.textContent=[p.name,p.admin1,p.country].filter(Boolean).join(', ');return option}));$('#location-form').hidden=false;$('#search-status').textContent='Choose the correct location to view its data.'}catch(error){$('#search-status').className='status error';$('#search-status').textContent=error.message}finally{button.disabled=false}});
-$('#location-form').addEventListener('submit',async event=>{event.preventDefault();const p=places[Number($('#locations').value)];if(!p)return;const button=event.currentTarget.querySelector('button');button.disabled=true;$('#search-status').className='status';$('#search-status').textContent='Loading weather and air quality…';try{const common={latitude:p.latitude,longitude:p.longitude,timezone:'auto',past_days:'7',forecast_days:'1'};const w=new URLSearchParams({...common,current:'temperature_2m,relative_humidity_2m,wind_speed_10m',daily:'temperature_2m_max,temperature_2m_min,precipitation_sum'});const a=new URLSearchParams({...common,current:'pm2_5',hourly:'pm2_5'});const [weather,air]=await Promise.all([json('https://api.open-meteo.com/v1/forecast?'+w),json('https://air-quality-api.open-meteo.com/v1/air-quality?'+a)]);$('#place').textContent=[p.name,p.admin1,p.country].filter(Boolean).join(', ');$('#updated').textContent=`Weather time: ${weather.current?.time||'unavailable'} (${weather.timezone||'local time'})`;$('#temperature').textContent=number(weather.current?.temperature_2m,' °C');$('#humidity').textContent=number(weather.current?.relative_humidity_2m,' %');$('#wind').textContent=number(weather.current?.wind_speed_10m,' km/h');$('#pm').textContent=number(air.current?.pm2_5);$('#air-time').textContent=`Air quality estimate time: ${air.current?.time||'unavailable'} (${air.timezone||'local time'})`;const days=(weather.daily?.time||[]).slice(0,-1);const rows=days.map((date,i)=>{const values=(air.hourly?.time||[]).map((time,index)=>time.startsWith(date)?air.hourly.pm2_5[index]:null).filter(v=>typeof v==='number'&&Number.isFinite(v));const mean=values.length?values.reduce((sum,v)=>sum+v,0)/values.length:null;const tr=document.createElement('tr');[date,`${number(weather.daily.temperature_2m_max[i],' °C')} / ${number(weather.daily.temperature_2m_min[i],' °C')}`,number(weather.daily.precipitation_sum[i],' mm'),number(mean,' µg/m³')].forEach((text,index)=>{const cell=document.createElement(index===0?'th':'td');if(index===0)cell.scope='row';cell.textContent=text;if(index===3&&mean!==null){const bar=document.createElement('span');bar.className='bar';bar.style.width=Math.min(mean,150)+'px';bar.setAttribute('aria-hidden','true');cell.append(bar)}tr.append(cell)});return tr});$('#history').replaceChildren(...rows);$('#history-note').textContent=rows.length?'Bars are proportional to daily mean PM2.5, capped at 150 µg/m³.':'History is unavailable for this location.';$('#dashboard').hidden=false;$('#search-status').textContent='Conditions loaded.'}catch(error){$('#dashboard').hidden=true;$('#search-status').className='status error';$('#search-status').textContent=error.message}finally{button.disabled=false}});
-</script></body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Weather &amp; air data | Urban Air</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, sans-serif;
+        color: #142b25;
+        background: #edf4ec;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        line-height: 1.5;
+      }
+      a {
+        color: inherit;
+      }
+      header {
+        background: #173f37;
+        color: white;
+        padding: 18px 0;
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: auto;
+        padding: 0 24px;
+      }
+      .nav {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        font-weight: 700;
+      }
+      .hero {
+        background: #173f37;
+        color: white;
+        padding: 45px 0 60px;
+      }
+      .eyebrow {
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: #b8d9bb;
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        line-height: 1.05;
+      }
+      h1 {
+        font-size: clamp(2.8rem, 7vw, 5rem);
+        margin: 12px 0;
+      }
+      h2 {
+        font-size: 2rem;
+        margin: 0 0 10px;
+      }
+      .hero p {
+        max-width: 680px;
+        color: #e0eee0;
+      }
+      main {
+        padding: 0 0 70px;
+      }
+      .panel {
+        background: #fffdf8;
+        border: 1px solid #c9d8cc;
+        border-radius: 20px;
+        padding: 25px;
+        margin-top: 24px;
+      }
+      .search {
+        margin-top: -30px;
+        position: relative;
+      }
+      .search-row {
+        display: flex;
+        align-items: end;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      label {
+        font-weight: 700;
+        display: grid;
+        gap: 6px;
+        flex: 1;
+        min-width: 220px;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        border-radius: 10px;
+        padding: 11px 13px;
+      }
+      input,
+      select {
+        border: 1px solid #9bb4a3;
+        background: white;
+        width: 100%;
+      }
+      button {
+        border: 0;
+        background: #173f37;
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #edaa35;
+        outline-offset: 3px;
+      }
+      .status {
+        color: #456459;
+        min-height: 1.5em;
+      }
+      .error {
+        color: #a5372e;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-top: 22px;
+      }
+      .card {
+        background: #e4efe2;
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .card span {
+        display: block;
+        color: #48675c;
+        font-size: 0.9rem;
+      }
+      .card strong {
+        font-size: 1.8rem;
+      }
+      .small {
+        font-size: 0.88rem;
+        color: #4c665c;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 580px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 12px;
+        border-bottom: 1px solid #d9e6dc;
+      }
+      th {
+        font-size: 0.85rem;
+        color: #49665a;
+      }
+      .bar {
+        display: inline-block;
+        height: 8px;
+        background: #378369;
+        border-radius: 10px;
+        vertical-align: middle;
+        min-width: 2px;
+        margin-left: 8px;
+      }
+      .foot {
+        border-top: 1px solid #c9d8cc;
+        padding: 22px 0;
+      }
+      .hidden,
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 700px) {
+        .cards {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .wrap {
+          padding: 0 18px;
+        }
+        .panel {
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap nav" aria-label="Main navigation">
+        <a href="/">URBAN AIR</a><a href="/">Back to assistant</a>
+      </nav>
+    </header>
+    <section class="hero" aria-label="Introduction">
+      <div class="wrap">
+        <div class="eyebrow">Weather &amp; air explorer</div>
+        <h1>Know your air.</h1>
+        <p>
+          Explore current modelled conditions and the past week of weather and
+          fine-particle levels for a location.
+        </p>
+      </div>
+    </section>
+    <main class="wrap">
+      <section class="panel search" aria-label="Find a location">
+        <form id="search-form">
+          <div class="search-row">
+            <label
+              >City or town<input
+                id="query"
+                required
+                minlength="2"
+                maxlength="80"
+                placeholder="e.g., Delhi"
+                value="Delhi" /></label
+            ><button id="search-button">Find locations</button>
+          </div>
+        </form>
+        <p
+          id="search-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <form id="location-form" hidden>
+          <div class="search-row">
+            <label
+              >Choose a matching location<select id="locations"></select></label
+            ><button>Show conditions</button>
+          </div>
+        </form>
+      </section>
+      <div id="dashboard" hidden>
+        <section class="panel">
+          <div class="eyebrow" style="color: #41705c">Current conditions</div>
+          <h2 id="place"></h2>
+          <p id="updated" class="small"></p>
+          <div class="cards">
+            <div class="card">
+              <span>Temperature</span><strong id="temperature">—</strong>
+            </div>
+            <div class="card">
+              <span>Humidity</span><strong id="humidity">—</strong>
+            </div>
+            <div class="card">
+              <span>Wind speed</span><strong id="wind">—</strong>
+            </div>
+            <div class="card">
+              <span>PM2.5</span><strong id="pm">—</strong><span>µg/m³</span>
+            </div>
+          </div>
+          <p id="air-time" class="small"></p>
+          <p class="small">
+            PM2.5 is fine particulate matter. Values are model estimates, not
+            readings from your nearest monitor. Check official local alerts for
+            decisions about exposure.
+          </p>
+        </section>
+        <section class="panel">
+          <h2>The past 7 days</h2>
+          <p class="small">
+            Daily weather summaries and the mean of available hourly PM2.5
+            estimates. Today is excluded; dates use the selected location’s time
+            zone.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">High / low</th>
+                  <th scope="col">Rain</th>
+                  <th scope="col">Mean PM2.5</th>
+                </tr>
+              </thead>
+              <tbody id="history"></tbody>
+            </table>
+          </div>
+          <p id="history-note" class="small"></p>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Reading the data</h2>
+        <p>
+          Weather can affect how pollution disperses. Wind, rain and local
+          emissions all matter, so a single number cannot predict your personal
+          exposure.
+        </p>
+        <p class="small">
+          Weather, air quality and location search:
+          <a
+            href="https://open-meteo.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Open-Meteo</a
+          >. Recent history consists of archived model forecasts; it is not a
+          certified monitoring record. Values may be delayed or unavailable.
+        </p>
+      </section>
+    </main>
+    <footer class="foot">
+      <div class="wrap">Urban Air · practical information for clearer days</div>
+    </footer>
+    <script src="/weather.js" defer></script>
+  </body>
+</html>

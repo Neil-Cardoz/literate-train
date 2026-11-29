@@ -4,3 +4,6 @@
 .wrangler
 .wrangler.deepspace.*.toml
 node_modules
+.claude
+playwright-report
+test-results

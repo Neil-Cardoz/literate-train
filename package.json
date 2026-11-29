@@ -1,0 +1,20 @@
+{
+  "name": "urban-air-quality-assistant",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:e2e": "playwright test",
+    "test:accessibility": "playwright test --grep accessibility",
+    "format:check": "prettier --check worker.js schemas.js public/index.html public/weather.html public/app.js public/weather.js public/agent.js tests/unit tests/e2e playwright.config.js",
+    "dev": "wrangler dev --config tests/wrangler.toml --local --ip 127.0.0.1 --port 5198"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "prettier": "3.10.1",
+    "wrangler": "4.169.1"
+  }
+}
