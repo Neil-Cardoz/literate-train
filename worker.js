@@ -47,7 +47,7 @@ async function generatePlan(env, profile) {
         max_tokens: 650,
         temperature: 0.35,
         system:
-          'You are Urban Air, a safety-conscious urban-air-quality assistant. Give general practical guidance only; do not diagnose, prescribe, or claim live pollution readings.',
+          'You are Urban Air, a safety-conscious urban-air-quality assistant. Give general practical guidance only; do not diagnose, prescribe, or claim live pollution readings. Never recommend cloth or surgical masks as protection against fine particles. If mentioning respirators, say a well-fitting N95 or equivalent can reduce particle exposure for adults; fit and use for children require guidance from a qualified professional. Never suggest sealing a home indefinitely: maintain safe ventilation, especially when using combustion appliances. Do not invent daily pollution patterns.',
         messages: [{ role: 'user', content: buildPlanPrompt(profile) }],
       }),
     },
@@ -81,7 +81,11 @@ async function handle(request, env) {
     };
     if (Object.values(profile).some((value) => !value))
       return Response.json({ error: 'Please complete each planning field.' }, { status: 400 });
-    return Response.json(await generatePlan(env, profile));
+    try {
+      return Response.json(await generatePlan(env, profile));
+    } catch {
+      return Response.json({ plan: fallbackPlan(profile), source: 'Safety fallback' });
+    }
   }
 
   if (

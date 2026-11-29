@@ -23,7 +23,6 @@ The checked-in source is intentionally no-build. Review syntax and static safety
 
 ```powershell
 node --check worker.js
-node --check public/index.html # Browser code is verified in the deployed application.
 ```
 
 For deployment, use the DeepSpace direct-publish flow documented in the skill and `DEPLOYMENT.md`.

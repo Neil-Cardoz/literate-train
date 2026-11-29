@@ -4,7 +4,7 @@ Public GitHub Repository Link
 https://github.com/Neil-Cardoz/literate-train
 
 Project Deployed Link
-To be added after DeepSpace publication succeeds.
+https://urban-air-smog-neil.app.space
 
 Project Demo Video Submission
 ACTION REQUIRED: Record a 60–90 second walkthrough of the live app and upload it as an unlisted YouTube video (or an access-enabled Drive video). Paste that share link here. Do not submit a private/restricted link.
