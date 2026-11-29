@@ -1,18 +1,11 @@
-# Deployment notes
+# Deployment and verification
 
-The application is deployed through DeepSpace's direct-publish service as a raw Cloudflare Worker app. The browser client never receives the McAPI owner credential: the Claude request is made only in `worker.js` with DeepSpace-managed bindings.
+The live app is [urban-air-smog-neil.app.space](https://urban-air-smog-neil.app.space), owned by the configured DeepSpace account. It uses GitHub as its source authority. Keep the working tree clean, run `npm test`, commit and push to `main`, then run `npx deepspace deploy --json`. A GitHub-backed deploy ships the local working tree, so verify that it matches the pushed commit.
 
-## Verification performed before release
+The model call uses DeepSpace-managed server bindings; do not commit credentials or `.dev.vars`. A fallback is returned when the model or limiter is unavailable. A durable per-client and app-wide daily limit protects the paid integration. Public visitors cannot delete community records; the board is public and requires human moderation.
 
-1. JavaScript syntax check for the worker.
-2. Client static checks for required accessible labels, visible focus styling, reduced-motion support, and privacy notice.
-3. DeepSpace build and release status check.
-4. Live API verification for the GenAI plan endpoint and the persistent pledge board.
+## Verification
 
-## Operational guardrails
-
-- Inputs are length-limited and validated in the worker.
-- The app does not store planning form answers.
-- The public pledge board warns against personal information.
-- Model failures return a clearly labelled safety fallback rather than pretending an AI response succeeded.
-- The UI states that the guidance is general education, not medical advice or live AQI data.
+- `npm test` runs unit tests and real-browser tests against an isolated local Worker and RecordRoom. It covers valid and invalid inputs, cross-origin/oversized requests, limits, fallback, headers, permissions, a two-visitor live update, mocked external weather, partial failures, mobile layout and axe checks.
+- CI runs the same test suite after installing Chromium. The deployed model, current data sources and HTTP headers should also be checked after release because local external services are isolated.
+- AI output and automated accessibility results require human review; neither is guaranteed by tests.
