@@ -6,6 +6,7 @@ Urban Air is a GenAI-powered web assistant for families and communities navigati
 
 - Generates tailored actions for **today**, **at home**, **getting around**, and **community** action.
 - Explains the direct impact of choices without inventing local AQI readings or health guarantees.
+- Includes a weather and air explorer using Open-Meteo location search, current modelled conditions, and seven days of historical weather and PM2.5 estimates.
 - Uses a server-side Claude call through **DeepSpace McAPI**; a transparent safety fallback provides basic guidance when the model is unavailable.
 - Provides a real-time, persistent community pledge board powered by DeepSpace `RecordRoom`.
 - Includes explicit safety boundaries, client/server input validation, accessible labels, keyboard focus, live status messages, responsive layouts, and reduced-motion support.
