@@ -1,0 +1,6 @@
+.dev.vars
+.dev.vars.*
+.deepspace
+.wrangler
+.wrangler.deepspace.*.toml
+node_modules
