@@ -1,0 +1,26 @@
+URBAN AIR QUALITY ASSISTANT — SUBMISSION DETAILS
+
+Public GitHub Repository Link
+https://github.com/Neil-Cardoz/literate-train
+
+Project Deployed Link
+To be added after DeepSpace publication succeeds.
+
+Project Demo Video Submission
+ACTION REQUIRED: Record a 60–90 second walkthrough of the live app and upload it as an unlisted YouTube video (or an access-enabled Drive video). Paste that share link here. Do not submit a private/restricted link.
+
+Describe the changes/updates made in the deployed version
+Built and deployed Urban Air, a responsive GenAI-powered assistant for severe winter smog and urban air pollution. Families can enter their locality, household needs, travel mode, home setting, and daily priorities to receive a tailored lower-emission plan covering immediate actions, indoor air-quality steps, travel alternatives, community actions, and the direct impact of those choices. The deployed version includes a real-time community pledge board, server-side validation, no storage of planning-form answers, accessible labels and keyboard focus, live status/error feedback, reduced-motion support, mobile-responsive design, safety guidance, and a transparent fallback when the AI service is unavailable.
+
+Mention the Gen AI services utilized in the submission, and where did you utilize it?
+Anthropic Claude Haiku is used through the DeepSpace McAPI server-side integration. It powers the personalised cleaner-air plan generated after a user provides their location context, household, travel routine, home setting, and daily priorities. The model is instructed to provide concise practical advice, low-emission alternatives, indoor-air actions, community actions, and an explanation of impact, while avoiding medical diagnosis, fabricated live AQI data, and guaranteed health claims. DeepSpace is used to host the Cloudflare Worker app and power the live persistent community pledge board through RecordRoom.
+
+LinkedIn Post
+ACTION REQUIRED: Publish a post about the project, then paste the full public URL beginning with https://linkedin.com/ or https://www.linkedin.com/ here. Do not use a profile URL unless it is the actual post URL.
+
+Submission checklist
+- GitHub repository is public and under 10 MB.
+- Deployed project link opens without sign-in.
+- Demo video is unlisted or has Drive access enabled.
+- LinkedIn field contains the individual post URL.
+- This is one of at most three allowed submissions.
